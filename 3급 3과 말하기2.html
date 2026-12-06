@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3급 3과 말하기2 - 집 문제에 대해 이야기하기/ 2인 대화형</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    * {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+
+    /* 마이크 녹음 중 펄스 애니메이션 */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording-active {
+      animation: pulse-ring 1.5s infinite;
+      background-color: #ef4444 !important;
+      color: #ffffff !important;
+    }
+
+    /* 태블릿 가로 3열 레이아웃 */
+    .pair-room {
+      display: grid;
+      grid-template-columns: minmax(178px, 0.72fr) minmax(430px, 1.8fr) minmax(178px, 0.72fr);
+      gap: 12px;
+      height: min(620px, calc(100dvh - 142px));
+      min-height: 520px;
+    }
+
+    /* 작은 화면(<= 760px) 반응형 레이아웃 */
+    @media (max-width: 760px) {
+      .pair-room {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+        min-height: 0;
+      }
+      .chat-col {
+        grid-column: span 2;
+        height: 510px;
+      }
+    }
+
+    /* 현재 차례 화자 패널 강조 */
+    .student-panel[data-active="true"] {
+      border: 2px solid #f59e0b !important;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3), 0 4px 12px rgba(0, 0, 0, 0.05);
+      opacity: 1;
+    }
+    .student-panel[data-active="false"] {
+      border: 1px solid #e2e8f0;
+      opacity: 0.85;
+    }
+
+    /* 말풍선 꼬리 스타일 */
+    .bubble-left {
+      position: relative;
+      background-color: #ffffff;
+      border-top-left-radius: 4px;
+    }
+    .bubble-left::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -8px;
+      width: 0;
+      height: 0;
+      border-top: 8px solid #ffffff;
+      border-left: 8px solid transparent;
+    }
+
+    .bubble-right {
+      position: relative;
+      background-color: #fee500;
+      border-top-right-radius: 4px;
+    }
+    .bubble-right::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -8px;
+      width: 0;
+      height: 0;
+      border-top: 8px solid #fee500;
+      border-right: 8px solid transparent;
+    }
+
+    /* 현재 차례 말풍선 강조 */
+    .bubble-current {
+      box-shadow: 0 0 0 4px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.15) !important;
+      z-index: 2;
+    }
+
+    /* 부드러운 스크롤 */
+    .chat-scroll-area {
+      scroll-behavior: smooth;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chat-scroll-area {
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="pair-tablet-page bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-amber-100 selection:text-amber-800">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 py-2.5 shadow-sm">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-800 font-bold rounded-lg text-xs">
+          3급 3과 집 문제 이야기하기
+        </span>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">집 문제에 대해 이야기하기/ 2인 대화형</h1>
+      </div>
+      <div class="text-xs sm:text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+        <i class="fa-solid fa-user-group text-indigo-500"></i>
+        <span>2인 대화형</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto w-full flex-1 px-3 py-2 sm:px-4 sm:py-3 flex flex-col justify-start gap-2">
+
+    <!-- 안내 바 및 대화 단계/다음 차례 버튼 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-500 text-sm shrink-0"></i>
+        <p class="text-xs sm:text-sm text-slate-600 font-medium">
+          노란 테두리가 켜진 학생이 자기 쪽 말하기 버튼을 누르고 대사를 연습하세요.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="dialogueStepBadge" class="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-indigo-600">
+          대화 1 / 3
+        </div>
+        <button id="btnTurnAction" type="button" onclick="handleTurnAction()" disabled class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-lg text-xs transition-colors shadow-sm flex items-center justify-center gap-1.5">
+          <span id="turnActionLabel">다음 차례</span>
+          <i class="fa-solid fa-arrow-right text-xs" id="turnActionIcon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="pair-room w-full">
+
+      <!-- 왼쪽 패널: 체첵 조작부 -->
+      <section id="panelChechek" class="student-panel bg-white rounded-2xl p-3.5 flex flex-col justify-between transition-all" data-active="true">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+            <div class="w-10 h-10 rounded-full bg-amber-400 text-amber-950 font-black flex items-center justify-center text-sm shadow-sm shrink-0">
+              체
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <h2 class="font-bold text-slate-900 text-sm">체첵</h2>
+                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">체첵 차례</span>
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium">상황 질문 및 해결 방법 제안</p>
+            </div>
+          </div>
+
+          <div id="statusChechek" class="p-2.5 rounded-lg bg-slate-50 text-[11px] font-medium text-slate-600 border border-slate-100 min-h-[44px] flex items-center">
+            지금 내 대사를 말하세요.
+          </div>
+
+          <button id="btnMicChechek" type="button" onclick="handleMicClick('chechek')" class="w-full py-3 px-3 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-microphone text-sm" id="micIconChechek"></i>
+            <span id="micLabelChechek">체첵 말하기 시작</span>
+          </button>
+        </div>
+
+        <div class="text-[10px] text-slate-400 text-center font-medium pt-2">
+          노란색 조작부 · 체첵
+        </div>
+      </section>
+
+      <!-- 가운데 패널: 대화창 -->
+      <section class="chat-col bg-slate-200 rounded-2xl border border-slate-300 shadow-sm flex flex-col overflow-hidden">
+
+        <div class="bg-slate-700 text-white px-3.5 py-2.5 flex items-center justify-between shrink-0 shadow-sm">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-house-chimney-crack text-amber-400 text-sm"></i>
+            <span class="font-bold text-xs sm:text-sm tracking-wide" id="chatHeaderTitle">대화내용 1</span>
+          </div>
+          <div id="chatProgress" class="text-[11px] font-bold text-slate-300 bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-600">
+            현재 진행 1 / 6
+          </div>
+        </div>
+
+        <div id="chatWindow" class="chat-scroll-area flex-1 p-3.5 sm:p-4 overflow-y-auto flex flex-col gap-3.5" style="background-color: #b2c7d9;">
+          <!-- 말풍선이 동적으로 렌더링됩니다 -->
+        </div>
+
+        <div class="bg-white/95 backdrop-blur border-t border-slate-200 px-3.5 py-2 shrink-0 flex items-center justify-between text-xs">
+          <div id="chatStatusText" class="font-semibold text-slate-700 flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-circle-dot text-amber-500 text-[10px] shrink-0"></i>
+            <span class="truncate">체첵이 1번째 대사를 말할 차례예요.</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 오른쪽 패널: 리엔 조작부 -->
+      <section id="panelLien" class="student-panel bg-white rounded-2xl p-3.5 flex flex-col justify-between transition-all" data-active="false">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+            <div class="w-10 h-10 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">
+              리
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <h2 class="font-bold text-slate-900 text-sm">리엔</h2>
+                <span class="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">리엔 차례</span>
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium">고장 설명 및 연락 계획 말하기</p>
+            </div>
+          </div>
+
+          <div id="statusLien" class="p-2.5 rounded-lg bg-slate-50 text-[11px] font-medium text-slate-600 border border-slate-100 min-h-[44px] flex items-center">
+            상대의 차례를 기다리세요.
+          </div>
+
+          <button id="btnMicLien" type="button" disabled onclick="handleMicClick('lien')" class="w-full py-3 px-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-microphone text-sm" id="micIconLien"></i>
+            <span id="micLabelLien">리엔 말하기 시작</span>
+          </button>
+        </div>
+
+        <div class="text-[10px] text-slate-400 text-center font-medium pt-2">
+          파란색 조작부 · 리엔
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 피드백 안내 -->
+    <details class="bg-white rounded-xl border border-slate-200 text-xs text-slate-600 overflow-hidden shadow-sm">
+      <summary class="px-3.5 py-2 font-semibold text-slate-700 cursor-pointer hover:bg-slate-50 select-none flex items-center justify-between">
+        <span class="flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders text-indigo-500"></i>
+          <span>피드백 및 평가 안내</span>
+        </span>
+        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+      </summary>
+      <div class="px-3.5 pb-3 pt-2 border-t border-slate-100 leading-relaxed flex flex-col gap-2">
+        <p class="text-slate-600">
+          마이크 버튼을 누르고 대사를 말하면 말한 내용과 함께 평가 결과(<strong>○</strong>: 잘 전달됨, <strong>△</strong>: 거의 전달됨, <strong>X</strong>: 다시 연습)가 말풍선 아래 별도로 표기됩니다.
+        </p>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- 칭찬 모달: "잘했어요!" -->
+  <div id="praiseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center border border-slate-100">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl shadow-inner">
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <h2 class="text-3xl font-black text-slate-900 mb-2">잘했어요! 🎉</h2>
+      <p class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
+        3개의 집 문제 이야기하기 대화를 모두 마쳤습니다.<br />전체 말하기 결과를 확인해 보세요!
+      </p>
+      <button type="button" onclick="showCompletionModal()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+        결과 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 결과 모달: ○, △, X 개수 -->
+  <div id="completionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center border border-slate-100">
+      <h2 class="text-xl font-black text-slate-900 mb-1">말하기 결과</h2>
+      <p class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">
+        ○, △, X 개수를 확인해 보세요.
+      </p>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5 flex justify-around items-center text-center">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-black text-lg flex items-center justify-center mb-1">
+            ○
+          </div>
+          <span class="text-[11px] font-bold text-slate-500">잘 전달됨</span>
+          <span id="scoreCountO" class="text-lg font-extrabold text-emerald-600">0개</span>
+        </div>
+
+        <div class="w-px h-10 bg-slate-200"></div>
+
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 font-black text-lg flex items-center justify-center mb-1">
+            △
+          </div>
+          <span class="text-[11px] font-bold text-slate-500">거의 전달됨</span>
+          <span id="scoreCountTriangle" class="text-lg font-extrabold text-amber-600">0개</span>
+        </div>
+
+        <div class="w-px h-10 bg-slate-200"></div>
+
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 font-black text-lg flex items-center justify-center mb-1">
+            X
+          </div>
+          <span class="text-[11px] font-bold text-slate-500">다시 연습</span>
+          <span id="scoreCountX" class="text-lg font-extrabold text-rose-600">0개</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="restartAllDialogues()" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+        처음부터 다시 하기
+      </button>
+    </div>
+  </div>
+
+  <!-- 하단 푸터 -->
+  <footer class="py-2 text-center text-[11px] text-slate-400 border-t border-slate-200 bg-white">
+    3급 3과 집 문제 이야기하기 · 집 문제에 대해 이야기하기/ 2인 대화형
+  </footer>
+
+  <script>
+    // 대화 데이터셋 (3급 3과 말하기2 - 집 문제에 대해 이야기하기)
+    const C = (text) => ({ speaker: 'chechek', name: '체첵', text });
+    const L = (text) => ({ speaker: 'lien', name: '리엔', text });
+
+    const DIALOGUES = [
+      {
+        title: '대화내용 1',
+        lines: [
+          C('부엌에서 뭐 해요?'),
+          L('싱크대가 막힌 것 같아요.'),
+          L('물이 잘 안 내려가요.'),
+          C('그럼 집주인한테 빨리 말해서 고쳐야겠어요.'),
+          L('아까 전화했는데 안 받으셨어요.'),
+          L('조금 이따가 다시 해 보려고요.')
+        ]
+      },
+      {
+        title: '대화내용 2',
+        lines: [
+          C('보일러실에서 뭐 해요?'),
+          L('보일러가 고장난 것 같아요.'),
+          L('따뜻한 물이 안 나와요.'),
+          C('그럼 집주인한테 빨리 말해서 확인해 봐야겠어요.'),
+          L('아까 전화했는데 안 받으셨어요.'),
+          L('조금 이따가 다시 해 보려고요.')
+        ]
+      },
+      {
+        title: '대화내용 3',
+        lines: [
+          C('세탁실에서 뭐 해요?'),
+          L('세탁기가 안 되는 것 같아요.'),
+          L('세탁기가 안 돌아가요.'),
+          C('그럼 집주인한테 빨리 말해서 수리를 부탁해야겠어요.'),
+          L('아까 전화했는데 안 받으셨어요.'),
+          L('조금 이따가 다시 해 보려고요.')
+        ]
+      }
+    ];
+
+    // Web Speech API 상태 변수
+    let recognition = null;
+    let isRecording = false;
+    let recordingSpeaker = null;
+    let resultHandled = false;
+    let lastInterim = '';
+
+    // 앱 진행 상태 (접속 시 항상 처음부터 시작)
+    let dialogueIndex = 0; // 0, 1, 2
+    let turnIndex = 0;     // 현재 대화 내 문장 인덱스
+    let responses = {};    // { lineIndex: "인식된 문장" }
+    let scores = {};       // { lineIndex: 점수 }
+    let accumulatedScores = []; // 전체 대화 누적 점수
+
+    // Web Speech Recognition 초기화
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 5;
+
+      recognition.onstart = () => {
+        resultHandled = false;
+        lastInterim = '';
+        isRecording = true;
+        updateMicButtonUI(true);
+        updateStatusMessage(recordingSpeaker, '음성을 듣고 있습니다...', 'info');
+      };
+
+      recognition.onresult = (event) => {
+        let finalAlternatives = null;
+
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalAlternatives = Array.from(event.results[i])
+              .map(alt => alt.transcript.trim())
+              .filter(Boolean);
+          } else {
+            lastInterim = event.results[i][0].transcript;
+          }
+        }
+
+        if (finalAlternatives && finalAlternatives.length) {
+          resultHandled = true;
+          processResponse(recordingSpeaker, finalAlternatives);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        isRecording = false;
+        updateMicButtonUI(false);
+        if (event.error !== 'no-speech') {
+          updateStatusMessage(recordingSpeaker, '음성 인식을 완료하지 못했습니다. 다시 시도해 주세요.', 'warn');
+        }
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        updateMicButtonUI(false);
+        if (!resultHandled && lastInterim.trim()) {
+          resultHandled = true;
+          processResponse(recordingSpeaker, lastInterim.trim());
+        }
+      };
+    }
+
+    /**
+     * 발화 비교를 위한 문자열 정규화
+     */
+    function normalizeForScore(str) {
+      return str
+        .replace(/[^가-힣a-zA-Z0-9]/g, '')
+        .replace(/내/g, '네')
+        .toLowerCase();
+    }
+
+    /**
+     * 레벤슈타인 거리 기반 유사도 점수(0~100) 계산
+     */
+    function calculateScore(target, spoken) {
+      const cleanTarget = normalizeForScore(target);
+      const cleanSpoken = normalizeForScore(spoken);
+
+      if (!cleanSpoken) return 0;
+      if (cleanTarget === cleanSpoken) return 100;
+
+      const m = cleanTarget.length;
+      const n = cleanSpoken.length;
+      if (m === 0) return 0;
+
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (cleanTarget[i - 1] === cleanSpoken[j - 1]) {
+            dp[i][j] = dp[i - 1][j - 1];
+          } else {
+            dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+          }
+        }
+      }
+
+      const dist = dp[m][n];
+      const maxLen = Math.max(m, n);
+      return Math.max(0, Math.round((1 - dist / maxLen) * 100));
+    }
+
+    // 마이크 버튼 클릭 처리
+    function handleMicClick(speaker) {
+      const currentLines = DIALOGUES[dialogueIndex].lines;
+      const currentLine = currentLines[turnIndex];
+
+      if (speaker !== currentLine.speaker) return;
+
+      if (!recognition) {
+        updateStatusMessage(speaker, '이 브라우저는 음성 인식을 지원하지 않습니다. 마이크 권한을 확인하세요.', 'warn');
+        return;
+      }
+
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recordingSpeaker = speaker;
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error('Mic start error:', e);
+        }
+      }
+    }
+
+    // 마이크 버튼 상태 UI 갱신
+    function updateMicButtonUI(active) {
+      const isChechek = recordingSpeaker === 'chechek';
+      const btnMic = document.getElementById(isChechek ? 'btnMicChechek' : 'btnMicLien');
+      const micIcon = document.getElementById(isChechek ? 'micIconChechek' : 'micIconLien');
+      const micLabel = document.getElementById(isChechek ? 'micLabelChechek' : 'micLabelLien');
+      const speakerName = isChechek ? '체첵' : '리엔';
+
+      if (!btnMic) return;
+
+      if (active) {
+        btnMic.classList.add('recording-active');
+        micIcon.className = 'fa-solid fa-stop text-sm';
+        micLabel.textContent = `${speakerName} 인식 중지`;
+      } else {
+        btnMic.classList.remove('recording-active');
+        micIcon.className = 'fa-solid fa-microphone text-sm';
+        micLabel.textContent = `${speakerName} 말하기 시작`;
+      }
+    }
+
+    // 음성 인식 결과 평가 및 저장
+    function processResponse(speaker, spokenInput) {
+      const currentLines = DIALOGUES[dialogueIndex].lines;
+      if (speaker !== currentLines[turnIndex].speaker) return;
+
+      const targetText = currentLines[turnIndex].text;
+      const candidates = Array.isArray(spokenInput) ? spokenInput : [spokenInput];
+
+      let bestCandidate = candidates[0];
+      let bestScore = -1;
+
+      candidates.forEach(c => {
+        const sc = calculateScore(targetText, c);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestCandidate = c;
+        }
+      });
+
+      responses[turnIndex] = bestCandidate;
+      scores[turnIndex] = bestScore;
+
+      render();
+      updateStatusMessage(speaker, '피드백을 확인하고 다시 말해도 좋아요.', 'good');
+    }
+
+    // 다음 차례 / 대화 마치기 버튼 처리
+    function handleTurnAction() {
+      const currentLines = DIALOGUES[dialogueIndex].lines;
+
+      if (!responses[turnIndex]) return;
+
+      if (turnIndex < currentLines.length - 1) {
+        turnIndex += 1;
+        render();
+        return;
+      }
+
+      // 현재 대화 점수 누적 후 다음 대화로 이동 또는 완료 처리
+      Object.values(scores).forEach(s => accumulatedScores.push(s));
+
+      if (dialogueIndex < DIALOGUES.length - 1) {
+        dialogueIndex += 1;
+        turnIndex = 0;
+        responses = {};
+        scores = {};
+        render();
+      } else {
+        showPraiseModal();
+      }
+    }
+
+    function showPraiseModal() {
+      document.getElementById('praiseModal').classList.remove('hidden');
+    }
+
+    function showCompletionModal() {
+      let countO = 0;
+      let countTriangle = 0;
+      let countX = 0;
+
+      accumulatedScores.forEach(score => {
+        if (score >= 80) {
+          countO++;
+        } else if (score >= 55) {
+          countTriangle++;
+        } else {
+          countX++;
+        }
+      });
+
+      document.getElementById('scoreCountO').textContent = `${countO}개`;
+      document.getElementById('scoreCountTriangle').textContent = `${countTriangle}개`;
+      document.getElementById('scoreCountX').textContent = `${countX}개`;
+
+      document.getElementById('praiseModal').classList.add('hidden');
+      document.getElementById('completionModal').classList.remove('hidden');
+    }
+
+    function updateStatusMessage(speaker, msg, tone = 'info') {
+      const statusElem = document.getElementById(speaker === 'chechek' ? 'statusChechek' : 'statusLien');
+      if (!statusElem) return;
+
+      statusElem.textContent = msg;
+      statusElem.className = 'p-2.5 rounded-lg text-[11px] font-medium border min-h-[44px] flex items-center transition-colors ';
+
+      if (tone === 'good') {
+        statusElem.className += 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      } else if (tone === 'warn') {
+        statusElem.className += 'bg-amber-50 text-amber-800 border-amber-200';
+      } else {
+        statusElem.className += 'bg-slate-50 text-slate-600 border-slate-100';
+      }
+    }
+
+    // 화면 렌더링
+    function render() {
+      const currentDialogue = DIALOGUES[dialogueIndex];
+      const currentLines = currentDialogue.lines;
+      const currentLine = currentLines[turnIndex];
+      const activeSpeaker = currentLine.speaker;
+
+      // 1. 상단 단계 표시
+      document.getElementById('dialogueStepBadge').textContent = `대화 ${dialogueIndex + 1} / ${DIALOGUES.length}`;
+      document.getElementById('chatHeaderTitle').textContent = currentDialogue.title;
+
+      // 2. 좌우 화자 패널 상태 갱신
+      const panelChechek = document.getElementById('panelChechek');
+      const panelLien = document.getElementById('panelLien');
+
+      const isChechekActive = activeSpeaker === 'chechek';
+      const isLienActive = activeSpeaker === 'lien';
+
+      panelChechek.setAttribute('data-active', isChechekActive ? 'true' : 'false');
+      panelLien.setAttribute('data-active', isLienActive ? 'true' : 'false');
+
+      document.getElementById('btnMicChechek').disabled = !isChechekActive;
+      document.getElementById('btnMicLien').disabled = !isLienActive;
+
+      if (isChechekActive) {
+        const hasResp = responses[turnIndex];
+        updateStatusMessage('chechek', hasResp ? '피드백을 확인하고 다시 말해도 좋아요.' : '지금 내 대사를 말하세요.', hasResp ? 'good' : 'info');
+        updateStatusMessage('lien', '상대의 차례를 기다리세요.', 'info');
+      } else {
+        const hasResp = responses[turnIndex];
+        updateStatusMessage('lien', hasResp ? '피드백을 확인하고 다시 말해도 좋아요.' : '지금 내 대사를 말하세요.', hasResp ? 'good' : 'info');
+        updateStatusMessage('chechek', '상대의 차례를 기다리세요.', 'info');
+      }
+
+      // 3. 말풍선 렌더링
+      const chatWindow = document.getElementById('chatWindow');
+      chatWindow.innerHTML = '';
+
+      currentLines.forEach((line, index) => {
+        const isChechek = line.speaker === 'chechek';
+        const isCurrent = index === turnIndex;
+        const isFuture = index > turnIndex;
+
+        const responseText = responses[index];
+        const score = scores[index];
+
+        const bubbleContainer = document.createElement('div');
+        bubbleContainer.className = `flex flex-col ${isChechek ? 'items-start' : 'items-end'} w-full transition-opacity duration-200`;
+        if (isCurrent) bubbleContainer.setAttribute('data-current', 'true');
+        bubbleContainer.style.opacity = isFuture ? '0.50' : '1.0';
+
+        // 화자 이름
+        const nameLabel = document.createElement('div');
+        nameLabel.className = `text-[11px] font-semibold text-slate-600 mb-1 px-1 ${isChechek ? 'text-left' : 'text-right'}`;
+        nameLabel.textContent = line.name;
+        bubbleContainer.appendChild(nameLabel);
+
+        // 말풍선 본문
+        const bubbleBox = document.createElement('div');
+        bubbleBox.className = `max-w-[85%] sm:max-w-[80%] p-3 rounded-2xl text-slate-900 shadow-sm transition-all ${isChechek ? 'bubble-left' : 'bubble-right'} ${isCurrent ? 'bubble-current' : ''}`;
+
+        let contentHTML = `
+          <div class="text-xs sm:text-[0.92rem] font-semibold text-slate-900 leading-snug tracking-wide">
+            ${line.text}
+          </div>
+        `;
+
+        if (responseText) {
+          contentHTML += `
+            <div class="mt-2 pt-2 border-t border-slate-300/60 text-xs">
+              <div class="text-[10px] font-medium text-slate-500 mb-0.5">학생 말하기</div>
+              <div class="font-medium text-slate-800 break-words">${escapeHTML(responseText)}</div>
+            </div>
+          `;
+        }
+
+        bubbleBox.innerHTML = contentHTML;
+        bubbleContainer.appendChild(bubbleBox);
+
+        // ○, △, X 평가는 말풍선을 가리지 않도록 말풍선 아래에 별도 표기
+        if (typeof score === 'number') {
+          let badgeSymbol = '○';
+          let badgeBg = 'bg-emerald-600 text-white';
+          let badgeText = '잘 전달됨';
+
+          if (score >= 80) {
+            badgeSymbol = '○';
+            badgeBg = 'bg-emerald-600 text-white';
+            badgeText = '잘 전달됨';
+          } else if (score >= 55) {
+            badgeSymbol = '△';
+            badgeBg = 'bg-amber-500 text-white';
+            badgeText = '거의 전달됨';
+          } else {
+            badgeSymbol = 'X';
+            badgeBg = 'bg-rose-600 text-white';
+            badgeText = '다시 연습';
+          }
+
+          const feedbackRow = document.createElement('div');
+          feedbackRow.className = `mt-1 flex items-center gap-1.5 px-1 ${isChechek ? 'justify-start' : 'justify-end'}`;
+          feedbackRow.innerHTML = `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold shadow-sm ${badgeBg}">
+              <span>평가: ${badgeSymbol}</span>
+              <span class="font-semibold text-[10px] opacity-90">(${badgeText})</span>
+            </span>
+          `;
+          bubbleContainer.appendChild(feedbackRow);
+        }
+
+        chatWindow.appendChild(bubbleContainer);
+      });
+
+      // 4. 진행률 및 하단 안내 갱신
+      const chatProgress = document.getElementById('chatProgress');
+      const chatStatusText = document.getElementById('chatStatusText');
+
+      chatProgress.textContent = `현재 진행 ${turnIndex + 1} / ${currentLines.length}`;
+      const activeName = currentLine.name;
+      const hasCurrentResp = responses[turnIndex];
+
+      if (hasCurrentResp) {
+        const nextActionHint = turnIndex === currentLines.length - 1 ? '대화 마치기' : '다음 차례';
+        chatStatusText.innerHTML = `
+          <i class="fa-solid fa-circle-check text-emerald-500 text-xs shrink-0"></i>
+          <span>${activeName}의 대사가 완료되었어요. ${nextActionHint} 버튼을 누르세요.</span>
+        `;
+      } else {
+        chatStatusText.innerHTML = `
+          <i class="fa-solid fa-circle-dot text-amber-500 text-xs shrink-0"></i>
+          <span>${activeName}이(가) ${turnIndex + 1}번째 대사를 말할 차례예요.</span>
+        `;
+      }
+
+      // 5. 다음 차례 / 대화 마치기 버튼 상태
+      const btnTurnAction = document.getElementById('btnTurnAction');
+      const turnActionLabel = document.getElementById('turnActionLabel');
+      const turnActionIcon = document.getElementById('turnActionIcon');
+
+      btnTurnAction.disabled = !responses[turnIndex];
+
+      if (turnIndex === currentLines.length - 1) {
+        btnTurnAction.className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-lg text-xs transition-colors shadow-sm flex items-center justify-center gap-1.5";
+        turnActionLabel.textContent = '대화 마치기';
+        turnActionIcon.className = 'fa-solid fa-check text-xs';
+      } else {
+        btnTurnAction.className = "px-4 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-lg text-xs transition-colors shadow-sm flex items-center justify-center gap-1.5";
+        turnActionLabel.textContent = '다음 차례';
+        turnActionIcon.className = 'fa-solid fa-arrow-right text-xs';
+      }
+
+      // 6. 현재 말풍선 위치로 스크롤
+      requestAnimationFrame(() => {
+        scrollToCurrentBubble();
+      });
+    }
+
+    function scrollToCurrentBubble() {
+      const chatWindow = document.getElementById('chatWindow');
+      if (!chatWindow) return;
+
+      const currentBubble = chatWindow.querySelector('[data-current="true"]');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (currentBubble) {
+        const windowRect = chatWindow.getBoundingClientRect();
+        const currentRect = currentBubble.getBoundingClientRect();
+        const targetTop = Math.max(
+          0,
+          chatWindow.scrollTop + currentRect.top - windowRect.top - 18
+        );
+
+        chatWindow.scrollTo({
+          top: targetTop,
+          behavior: reducedMotion ? 'auto' : 'smooth'
+        });
+      }
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function restartAllDialogues() {
+      document.getElementById('completionModal').classList.add('hidden');
+      document.getElementById('praiseModal').classList.add('hidden');
+      dialogueIndex = 0;
+      turnIndex = 0;
+      responses = {};
+      scores = {};
+      accumulatedScores = [];
+      render();
+    }
+
+    // 접속 시 항상 첫 번째 대화, 첫 번째 대사부터 시작
+    function initApp() {
+      dialogueIndex = 0;
+      turnIndex = 0;
+      responses = {};
+      scores = {};
+      accumulatedScores = [];
+      document.getElementById('completionModal').classList.add('hidden');
+      document.getElementById('praiseModal').classList.add('hidden');
+      render();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
